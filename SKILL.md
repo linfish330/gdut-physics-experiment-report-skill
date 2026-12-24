@@ -7,18 +7,18 @@ metadata:
 
 # GDUT University Physics Experiment Data Processing
 
-Use this skill when the user asks to prepare a GDUT university physics experiment report, complete experiment preview content, process experiment data, standardize significant figures, express uncertainty, fill experiment tables, write an experiment summary, generate a plotting prompt, or make a matplotlib-style lab-report chart prompt.
+Use this skill when the user asks to prepare a GDUT university physics experiment report, complete experiment preview content, process experiment data, standardize significant figures, express uncertainty, fill experiment tables, write an experiment summary, or render a lab-report chart.
 
 ## Workflow
 
-1. **Check for Uploaded Images**: Check if the user has uploaded images of the corresponding experiment parts from "University Physics Experiment" (《大学物理实验》课本) and "University Physics Experiment Report" (《大学物理实验报告》). If this is the first interaction and the user has not uploaded them, politely inform and request the user to upload these images first to ensure accuracy of the formulas, instrument precision, and data tables.
-2. **Classify the Task**: Classify the task as experiment preview, data measurement organization, data processing, experiment summary, plot generation / prompt, or a mixed task.
+1. **Check for Uploaded Images**: Check if the user has uploaded images of the corresponding experiment parts from "University Physics Experiment" (《大学物理实验》课本) and "University Physics Experiment Report" (《大学物理实验报告》). For tasks other than standalone plotting, if this is the first interaction and the user has not uploaded them, politely inform and request the user to upload these images first to ensure accuracy of the formulas, instrument precision, and data tables.
+2. **Classify the Task**: Classify the task as experiment preview, data measurement organization, data processing, experiment summary, plot generation, or a mixed task.
 3. **Complete Report Sections**: Complete the experiment preview, data processing, and experiment summary sections. Do not invent measurement data; use only the user's materials and original data for the data measurement section.
 4. **Table Data**: For table data, give the completed table directly unless the user asks for detailed derivations.
 5. **Calculations**: For non-table calculations, write the formula-based solving process and final result with correct units, significant figures, and uncertainty formatting.
 6. **Plots**:
    - **Codex / OpenClaw (Code Execution Environment)**: Run or adapt `scripts/plot_experiment.py` (or execute a customized Python matplotlib script) to directly render 300 DPI PNG & vector PDF charts into `outputs/`.
-   - **Chatbot (Text-Only Environment)**: Output the specialized plotting prompt (from the template below) or Python code snippet for the user to execute.
+   - **ChatGPT**: Use the available Python runtime to render and display the chart directly. Attach the PNG and PDF. If rendering is unavailable, explain the limitation. Only provide a prompt or standalone code when explicitly requested.
 
 ## Experiment Report Sections
 
@@ -35,7 +35,7 @@ Use this skill when the user asks to prepare a GDUT university physics experimen
 
 ### 数据处理
 
-数据处理要求见下方 `Core Prompt`、`Plot Prompt Template` 和 `Plot Requirements`。这一部分保持严格的有效数字、误差表达、表格填写和作图规范。
+数据处理要求见下方 `Core Prompt`、`Direct Plotting`。这一部分保持严格的有效数字、误差表达、表格填写和作图规范。
 
 ### 实验总结
 
@@ -108,38 +108,25 @@ Use this skill when the user asks to prepare a GDUT university physics experimen
 3. 最终结果必须写清单位、有效数字和误差；有相对误差时同时给出相对误差。
 4. 最终输出必须与实验报告格式一致，即仅填充实验报告。
 
-## Plot Prompt Template
+## Direct Plotting
 
-When the user asks for a plotting prompt, adapt this template and replace every placeholder with the user's experiment details. Keep the prompt specific enough that Codex can generate the figure without asking follow-up questions.
+Follow these instructions directly for plotting requests. Reuse the block as a standalone ChatGPT prompt only if requested.
 
 ```text
-请用 Python（matplotlib）生成一张大学物理实验报告风格的作图法图表，用于{实验用途或实验名称}。
+请根据本次对话中的实验数据、表格或照片，以及实验报告的作图要求，直接绘制大学物理实验图表。在当前对话中运行 Python（Matplotlib）完成计算和绘图，直接展示成图并提供下载。不要再生成另一段提示词，也不要只给我代码或操作步骤。
 
-要求：
-1. 图名：{图名}，放在图片正上方。
-2. 横坐标：{横坐标名称} / {横坐标单位}，纵坐标：{纵坐标名称} / {纵坐标单位}。
-3. 数据点：
-   {数据点列表，例如：(x1, y1), (x2, y2), ...}
-4. 数据点用圆点标出，不给每个点标注坐标值。
-5. 绘制最佳拟合直线，颜色或线型应不同于数据点。
-6. 在图中空白处标注拟合方程：{拟合方程}。
-7. 坐标轴单位标清楚，合理选择坐标范围和比例，使图形本身尽量占满整张图纸，而不是只把坐标轴画满。
-8. 在图中空白处添加实验信息黑色线框，线框内写：
-   实验名称：{实验名称}
-   学院：{学院}
-   班级：{班级}
-   姓名：{姓名}
-   日期：{日期}
-9. 图风格正式、整洁、适合黑白打印，可直接用于大学物理实验报告。
+1. 核对数据和单位，按报告要求确定横纵坐标。若关键读数看不清、单位不明或无法确定作图变量，只询问缺失的内容，不猜测或补造数据。
+2. 将图名置于正上方，两轴标明物理量名称、符号和单位。合理选择坐标范围与刻度，让数据充分利用绘图区。
+3. 用黑色圆点标出实测值，不逐点标注坐标。多组数据用不同点形、线型和图例区分，确保黑白打印时仍能辨认。
+4. 按实验要求拟合。线性关系默认用最小二乘法求最佳拟合直线，除非有明确依据，不强制过原点。用黑色细线绘制拟合结果，在空白处标出由实际数据计算的拟合方程。若报告只要求散点图，则省略拟合。
+5. 使用白底、黑字和细网格。在空白处用黑色线框列出实验名称、学院、班级、姓名和日期，未提供的字段留空。
+6. 图名、坐标轴标签、刻度、图例、拟合方程和实验信息框中的文字统一使用宋体（SimSun）。若当前环境缺少宋体，请提示我上传宋体字体文件（如 simsun.ttc），加载后再绘图，不要自行替换字体。
+7. 导出前检查数据点、拟合方程与坐标单位是否一致，确保中文和数学符号显示正常，文字、图例和信息框不遮挡数据。修正后在回复中展示图像，并附上 300 DPI PNG 和矢量 PDF 的下载链接。
 ```
-
-## Plot Requirements
-
-作图时，必须合理选取坐标比例，使图形本身尽量占满整张图纸，而不是只把坐标轴画满。需标明坐标轴名称、单位、数据点、拟合线；要标出数据点，但不要给每个点标注坐标值；必须画出拟合线，并在图中空白处写出拟合方程。在图片正上方标明图名；在图中空白处标明实验名称、学院、班级、姓名、日期，并用黑色线框框住这一部分信息。
 
 ## Standard Matplotlib Plotting Code Reference
 
-The skill provides a turnkey plotting script at `scripts/plot_experiment.py` supporting cross-platform Chinese font rendering and standard physics experiment plot formatting.
+The skill provides a turnkey plotting script at `scripts/plot_experiment.py` using SimSun and standard physics experiment plot formatting.
 
 Agents (Codex, OpenClaw) can directly execute or import it:
 ```bash
@@ -147,164 +134,4 @@ python scripts/plot_experiment.py --demo
 ```
 or import `from scripts.plot_experiment import plot_lab_chart`.
 
-Below is the standard Python (matplotlib) reference implementation. Use this structure when generating or adapting plotting code for the user's specific experiment:
-
-```python
-from pathlib import Path
-
-import matplotlib.pyplot as plt
-import numpy as np
-from matplotlib.font_manager import FontProperties
-from matplotlib.ticker import MultipleLocator
-
-ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_DIR = ROOT / "outputs"
-OUTPUT_DIR.mkdir(exist_ok=True)
-
-
-def chinese_font() -> FontProperties:
-    # Try common font paths to ensure Chinese characters render properly on various OS environments.
-    candidates = [
-        "/System/Library/AssetsV2/com_apple_MobileAsset_Font8/86ba2c91f017a3749571a82f2c6d890ac7ffb2fb.asset/AssetData/PingFang.ttc",
-        "/System/Library/Fonts/STHeiti Medium.ttc",
-        "/System/Library/Fonts/Supplemental/Songti.ttc",
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-    ]
-    for candidate in candidates:
-        if Path(candidate).exists():
-            return FontProperties(fname=candidate)
-    return FontProperties()
-
-
-font = chinese_font()
-data = np.array(
-    [
-        (2.503, 0.0),
-        (2.798, 9.8),
-        (3.098, 19.6),
-        (3.390, 29.4),
-        (3.690, 39.2),
-        (3.985, 49.0),
-        (4.293, 58.8),
-        (4.598, 68.6),
-    ]
-)
-
-x = data[:, 0]
-y = data[:, 1]
-
-slope = 32.79
-intercept = -81.92
-x_fit = np.linspace(2.45, 4.65, 300)
-y_fit = slope * x_fit + intercept
-
-plt.rcParams.update(
-    {
-        "figure.dpi": 160,
-        "axes.unicode_minus": False,
-        "axes.edgecolor": "black",
-        "axes.linewidth": 1.1,
-        "xtick.direction": "in",
-        "ytick.direction": "in",
-        "xtick.major.size": 5,
-        "ytick.major.size": 5,
-        "xtick.minor.size": 3,
-        "ytick.minor.size": 3,
-    }
-)
-
-fig, ax = plt.subplots(figsize=(8.4, 6.0), constrained_layout=True)
-fig.patch.set_facecolor("white")
-ax.set_facecolor("white")
-
-ax.plot(
-    x_fit,
-    y_fit,
-    color="0.35",
-    linewidth=1.9,
-    linestyle="-",
-    label="最佳拟合直线",
-    zorder=2,
-)
-ax.scatter(
-    x,
-    y,
-    s=42,
-    marker="o",
-    facecolor="black",
-    edgecolor="black",
-    linewidth=0.8,
-    label="实验数据",
-    zorder=3,
-)
-
-ax.set_xlim(2.45, 4.65)
-ax.set_ylim(-5, 75)
-ax.xaxis.set_major_locator(MultipleLocator(0.20))
-ax.xaxis.set_minor_locator(MultipleLocator(0.10))
-ax.yaxis.set_major_locator(MultipleLocator(10))
-ax.yaxis.set_minor_locator(MultipleLocator(5))
-
-ax.grid(which="major", color="0.72", linewidth=0.65)
-ax.grid(which="minor", color="0.88", linewidth=0.45)
-ax.set_axisbelow(True)
-
-ax.set_title(
-    "F-x关系图（用作图法测金属丝弹性模量）",
-    fontproperties=font,
-    fontsize=17,
-    pad=18,
-)
-ax.set_xlabel("Δx / cm", fontsize=13)
-ax.set_ylabel("F / N", fontsize=13)
-
-for label in ax.get_xticklabels() + ax.get_yticklabels():
-    label.set_fontsize(10.5)
-
-ax.text(
-    3.76,
-    13.0,
-    r"$F = 32.79x - 81.92$",
-    fontsize=13,
-    bbox={
-        "boxstyle": "square,pad=0.25",
-        "facecolor": "white",
-        "edgecolor": "none",
-        "alpha": 0.92,
-    },
-)
-
-experiment_info = (
-    "实验名称：用拉伸法测量弹性模量\n"
-    "学院：物理与光电工程学院\n"
-    "班级：应用物理学1班\n"
-    "姓名：张三\n"
-    "日期：2026/06/01"
-)
-ax.text(
-    2.53,
-    72.0,
-    experiment_info,
-    fontproperties=font,
-    fontsize=10.8,
-    va="top",
-    ha="left",
-    linespacing=1.45,
-    bbox={
-        "boxstyle": "square,pad=0.45",
-        "facecolor": "white",
-        "edgecolor": "black",
-        "linewidth": 1.1,
-    },
-)
-
-for spine in ax.spines.values():
-    spine.set_color("black")
-    spine.set_linewidth(1.1)
-
-png_path = OUTPUT_DIR / "F-x关系图_金属丝弹性模量.png"
-pdf_path = OUTPUT_DIR / "F-x关系图_金属丝弹性模量.pdf"
-fig.savefig(png_path, dpi=300, bbox_inches="tight")
-fig.savefig(pdf_path, bbox_inches="tight")
-plt.close(fig)
-```
+Use the script above as the reference implementation. Install SimSun or set `SIMSUN_FONT` to the path of a SimSun font file. If unavailable, request the font before rendering.

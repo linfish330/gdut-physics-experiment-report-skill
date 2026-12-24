@@ -4,7 +4,7 @@ GDUT 大学物理实验报告标准作图脚本 (GDUT Physics Experiment Plottin
 
 功能：
 1. 绘制符合大学物理实验报告要求的作图法图表（黑白打印风格、内向坐标刻度、主次网格、最佳拟合线、拟合方程、实验信息框）。
-2. 支持跨平台（macOS / Linux / Windows）自适应中文无乱码渲染。
+2. 统一使用宋体（SimSun），支持指定字体文件。
 3. 同时输出高分辨率 PNG (300 DPI) 与矢量 PDF。
 4. 可作为模块导入使用，也可直接通过命令行或调整数据独立运行。
 """
@@ -12,55 +12,37 @@ GDUT 大学物理实验报告标准作图脚本 (GDUT Physics Experiment Plottin
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 from typing import Sequence, Tuple
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.font_manager import FontProperties, findfont
+from matplotlib.font_manager import FontProperties, findfont, fontManager
 from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 
 
 def get_chinese_font() -> FontProperties:
-    """
-    自适应查找系统可用的中文字体，确保在不同 OS 下中文正常显示且不出现方块或告警。
-    """
-    candidates = [
-        # macOS
-        "/System/Library/Fonts/PingFang.ttc",
-        "/System/Library/Fonts/STHeiti Light.ttc",
-        "/System/Library/Fonts/STHeiti Medium.ttc",
-        "/System/Library/Fonts/Supplemental/Songti.ttc",
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-        # Windows
-        "C:\\Windows\\Fonts\\simhei.ttf",
-        "C:\\Windows\\Fonts\\msyh.ttc",
-        "C:\\Windows\\Fonts\\simsun.ttc",
-        # Linux / Unix
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
-        "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
-    ]
-
-    for path_str in candidates:
-        candidate_path = Path(path_str)
-        if candidate_path.exists():
-            return FontProperties(fname=str(candidate_path))
-
-    # 尝试根据字体族名称查找
-    for family in ["PingFang SC", "Heiti SC", "Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "WenQuanYi Micro Hei"]:
-        try:
-            font_file = findfont(family, fallback_to_default=False)
-            if font_file and Path(font_file).exists():
-                return FontProperties(fname=font_file)
-        except Exception:
-            continue
-
-    return FontProperties()
+    """只接受宋体，避免 Matplotlib 静默替换为默认字体。"""
+    path = os.environ.get("SIMSUN_FONT")
+    try:
+        if path:
+            path = str(Path(path).expanduser().resolve())
+            fontManager.addfont(path)
+        else:
+            path = findfont("SimSun", fallback_to_default=False)
+        font = FontProperties(fname=path)
+        if font.get_name().casefold() not in {"simsun", "宋体"}:
+            raise ValueError("字体名称不匹配")
+        return font
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise RuntimeError(
+            "无法加载宋体（SimSun）。请安装宋体或将 SIMSUN_FONT 设为有效的 simsun.ttc 文件路径。"
+        ) from exc
 
 
+@plt.rc_context()
 def plot_lab_chart(
     x_data: Sequence[float],
     y_data: Sequence[float],
@@ -105,9 +87,15 @@ def plot_lab_chart(
     y_fit = slope * x_fit + intercept
 
     # 配置 matplotlib 样式，适合黑白报告打印
+    family = font.get_name()
     plt.rcParams.update(
         {
             "figure.dpi": 160,
+            "font.family": [family],
+            "pdf.fonttype": 42,
+            "mathtext.fontset": "custom",
+            "mathtext.fallback": None,
+            **{f"mathtext.{style}": family for style in ("rm", "it", "bf", "sf", "tt", "cal")},
             "axes.unicode_minus": False,
             "axes.edgecolor": "black",
             "axes.linewidth": 1.1,
@@ -178,6 +166,7 @@ def plot_lab_chart(
     ax.set_ylabel(y_label, fontproperties=font, fontsize=12.5)
 
     for label in ax.get_xticklabels() + ax.get_yticklabels():
+        label.set_fontproperties(font)
         label.set_fontsize(10.5)
 
     # 拟合方程文字框
@@ -186,6 +175,7 @@ def plot_lab_chart(
         0.18,
         fit_equation,
         transform=ax.transAxes,
+        fontproperties=font,
         fontsize=12.5,
         bbox={
             "boxstyle": "square,pad=0.3",
@@ -266,7 +256,7 @@ def main() -> int:
         y_label="F / N",
         slope=32.79,
         intercept=-81.92,
-        fit_equation=r"$F = 32.79x - 81.92$",
+        fit_equation="F = 32.79x - 81.92",
         experiment_info=info,
         output_dir=args.output_dir,
         filename_prefix="F-x关系图_金属丝弹性模量",
@@ -279,4 +269,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except RuntimeError as exc:
+        sys.exit(str(exc))
